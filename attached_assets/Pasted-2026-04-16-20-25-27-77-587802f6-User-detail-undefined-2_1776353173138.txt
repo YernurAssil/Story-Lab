@@ -1,0 +1,77 @@
+2026-04-16 20:25:27.77
+587802f6
+User
+detail: undefined,
+
+2026-04-16 20:25:27.77
+587802f6
+User
+t [Error]: Failed query: select "id", "title", "category", "description", "content", "cover_emoji", "video_url", "video_file", "quiz_enabled", "quiz_questions", "audio_file", "images", "voice_recordings", "is_favorite", "read_count", "rating", "rating_count", "created_at" from "stories" order by "stories"."created_at"
+2026-04-16 20:25:27.77
+587802f6
+User
+params:
+2026-04-16 20:25:27.77
+587802f6
+User
+query: 'select "id", "title", "category", "description", "content", "cover_emoji", "video_url", "video_file", "quiz_enabled", "quiz_questions", "audio_file", "images", "voice_recordings", "is_favorite", "read_count", "rating", "rating_count", "created_at" from "stories" order by "stories"."created_at"',
+2026-04-16 20:25:27.77
+587802f6
+User
+at async /home/runner/workspace/artifacts/api-server/dist/index.cjs:124:1115 {
+2026-04-16 20:25:27.77
+587802f6
+User
+at /home/runner/workspace/artifacts/api-server/dist/index.cjs:59:15227
+2026-04-16 20:25:27.77
+587802f6
+User
+severity: 'ERROR',
+2026-04-16 20:25:27.77
+587802f6
+User
+at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+2026-04-16 20:25:27.77
+587802f6
+User
+cause: error: The endpoint has been disabled. Enable it using the API and retry.
+2026-04-16 20:25:27.77
+587802f6
+User
+at async /home/runner/workspace/artifacts/api-server/dist/index.cjs:124:1115 {
+2026-04-16 20:25:27.77
+587802f6
+User
+at async /home/runner/workspace/artifacts/api-server/dist/index.cjs:66:35852
+2026-04-16 20:25:27.77
+587802f6
+User
+at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+2026-04-16 20:25:27.77
+587802f6
+User
+at async /home/runner/workspace/artifacts/api-server/dist/index.cjs:66:35643
+2026-04-16 20:25:27.77
+587802f6
+User
+code: 'XX000',
+2026-04-16 20:25:27.77
+587802f6
+User
+position: undefined,
+2026-04-16 20:25:27.77
+587802f6
+User
+at async /home/runner/workspace/artifacts/api-server/dist/index.cjs:66:35643
+2026-04-16 20:25:27.77
+587802f6
+User
+at Qm.queryWithCache (/home/runner/workspace/artifacts/api-server/dist/index.cjs:66:32402)
+2026-04-16 20:25:27.77
+587802f6
+User
+at async Qm.queryWithCache (/home/runner/workspace/artifacts/api-server/dist/index.cjs:66:32377)
+2026-04-16 20:25:27.77
+587802f6
+User
+length: 87,

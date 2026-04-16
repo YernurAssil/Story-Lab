@@ -1,4 +1,4 @@
-export type QuizType = 'multiple-choice' | 'character-match' | 'continue-story' | 'image-match';
+export type QuizType = 'multiple-choice' | 'character-match' | 'continue-story' | 'true-false';
 
 export interface QuizQuestion {
   type: QuizType;
@@ -360,21 +360,72 @@ export function generateAutoQuiz(
   return questions;
 }
 
-export function generateImageMatchQuestions(allStories: { title: string; coverEmoji: string; id: string }[]): QuizQuestion[] {
-  if (allStories.length < 3) return [];
+export function generateTrueFalseQuestions(
+  story: StoryInfo,
+  allStories: { title: string; coverEmoji: string; id: string }[]
+): QuizQuestion[] {
+  const questions: QuizQuestion[] = [];
+  const TRUE_OPT = '✅ Дұрыс';
+  const FALSE_OPT = '❌ Бұрыс';
+  const opts = [TRUE_OPT, FALSE_OPT];
 
-  return allStories.slice(0, 4).map(story => {
-    const others = allStories.filter(s => s.id !== story.id);
-    const distractors = others.slice(0, 3).map(s => s.title);
-    const options = [story.title, ...distractors].sort(() => Math.random() - 0.5);
-    const correctIndex = options.indexOf(story.title);
+  const correctCat = CATEGORY_LABELS[story.category] ?? 'Ертегі';
+  const wrongCats = Object.values(CATEGORY_LABELS).filter(c => c !== correctCat);
+  const wrongCat = wrongCats[Math.floor(Math.random() * wrongCats.length)];
 
-    return {
-      type: 'image-match' as QuizType,
-      question: `Бұл ${story.coverEmoji} белгісі қай ертегіге тиесілі?`,
-      options,
-      correctIndex,
-      hint: story.coverEmoji,
-    };
+  questions.push({
+    type: 'true-false',
+    question: `«${story.title}» санаты — «${correctCat}»?`,
+    options: opts,
+    correctIndex: 0,
   });
+
+  questions.push({
+    type: 'true-false',
+    question: `«${story.title}» санаты — «${wrongCat}»?`,
+    options: opts,
+    correctIndex: 1,
+  });
+
+  questions.push({
+    type: 'true-false',
+    question: `«${story.title}» ертегісінің эмодзі белгісі: ${story.coverEmoji}?`,
+    options: opts,
+    correctIndex: 0,
+  });
+
+  const otherEmojis = allStories
+    .filter(s => s.title !== story.title && s.coverEmoji !== story.coverEmoji)
+    .map(s => s.coverEmoji);
+  if (otherEmojis.length > 0) {
+    const wrongEmoji = otherEmojis[Math.floor(Math.random() * otherEmojis.length)];
+    questions.push({
+      type: 'true-false',
+      question: `«${story.title}» ертегісінің эмодзі белгісі: ${wrongEmoji}?`,
+      options: opts,
+      correctIndex: 1,
+      hint: `Дұрыс белгі: ${story.coverEmoji}`,
+    });
+  }
+
+  const desc60 = story.description.slice(0, 60);
+  questions.push({
+    type: 'true-false',
+    question: `«${story.title}» ертегісі туралы: «${desc60}${story.description.length > 60 ? '...' : ''}»?`,
+    options: opts,
+    correctIndex: 0,
+  });
+
+  const paragraphs = story.content.split('\n').map(p => p.trim()).filter(p => p.length > 20);
+  if (paragraphs.length > 0) {
+    const para = paragraphs[0].slice(0, 80);
+    questions.push({
+      type: 'true-false',
+      question: `Ертегінің басы: «${para}${paragraphs[0].length > 80 ? '...' : ''}»?`,
+      options: opts,
+      correctIndex: 0,
+    });
+  }
+
+  return questions.sort(() => Math.random() - 0.5).slice(0, 5);
 }

@@ -3,7 +3,7 @@ import { useRoute, Link } from "wouter";
 import { useStory, useStories } from "@/hooks/use-stories";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowLeft, Trophy, RotateCcw, ChevronRight, Lightbulb, CheckCircle2, XCircle, Pencil } from "lucide-react";
-import { getQuizForStory, generateAutoQuiz, generateImageMatchQuestions, QuizQuestion, QuizType } from "@/data/quizData";
+import { getQuizForStory, generateAutoQuiz, generateTrueFalseQuestions, QuizQuestion, QuizType } from "@/data/quizData";
 import { trackQuiz } from "@/lib/stats";
 import type { CustomQuestion } from "./quiz-editor";
 
@@ -11,14 +11,14 @@ const GAME_TYPE_LABELS: Record<QuizType, string> = {
   'multiple-choice': '🎯 Дұрыс жауапты таңда',
   'character-match': '🧑‍🤝‍🧑 Кейіпкерді тап',
   'continue-story': '✏️ Ертегіні жалғастыр',
-  'image-match': '🖼 Суретті анықта',
+  'true-false': '✅ Дұрыс па, Бұрыс па?',
 };
 
 const GAME_TYPE_COLORS: Record<QuizType, string> = {
   'multiple-choice': 'from-primary to-blue-500',
   'character-match': 'from-secondary to-pink-500',
   'continue-story': 'from-green-500 to-teal-500',
-  'image-match': 'from-orange-500 to-yellow-500',
+  'true-false': 'from-orange-500 to-yellow-500',
 };
 
 type GameState = 'menu' | 'playing' | 'result';
@@ -74,12 +74,21 @@ export default function QuizPage() {
       )
     : [];
 
-  const imageMatchQuestions = allStories
-    ? generateImageMatchQuestions(allStoriesSimple)
+  const trueFalseQuestions = story
+    ? generateTrueFalseQuestions(
+        {
+          title: story.title,
+          description: story.description,
+          content: story.content,
+          coverEmoji: story.coverEmoji,
+          category: story.category,
+        },
+        allStoriesSimple
+      )
     : [];
 
   const getQuestionsForType = (type: QuizType): QuizQuestion[] => {
-    if (type === 'image-match') return imageMatchQuestions;
+    if (type === 'true-false') return trueFalseQuestions;
     const custom = customQuestions.filter(q => q.type === type);
     if (custom.length > 0) return custom;
     return storyQuestions.filter(q => q.type === type);
@@ -221,7 +230,7 @@ export default function QuizPage() {
       { type: 'multiple-choice', emoji: '🎯', desc: '4 жауаптан дұрысын таңда' },
       { type: 'character-match', emoji: '🧑‍🤝‍🧑', desc: 'Ертегі кейіпкерін тап' },
       { type: 'continue-story', emoji: '✏️', desc: 'Ертегіні өз қолыңмен жалғастыр' },
-      { type: 'image-match', emoji: '🖼', desc: 'Суретке сай ертегіні тап' },
+      { type: 'true-false', emoji: '✅', desc: 'Айтылған пікір дұрыс па, бұрыс па?' },
     ];
 
     return (
@@ -409,9 +418,9 @@ export default function QuizPage() {
             transition={{ duration: 0.25 }}
             className="bg-white rounded-3xl border-4 border-border shadow-xl p-6 md:p-10 mb-6"
           >
-            {/* Image-match: show big emoji */}
-            {q.type === 'image-match' && q.hint && (
-              <div className="text-center text-7xl mb-6 animate-float">{q.hint}</div>
+            {/* True-false: show big question mark icon */}
+            {q.type === 'true-false' && (
+              <div className="text-center text-6xl mb-4">🤔</div>
             )}
 
             {/* Continue-story snippet */}
@@ -425,8 +434,48 @@ export default function QuizPage() {
               {q.question}
             </h2>
 
-            {/* Multiple choice / character / image-match options */}
-            {(q.type !== 'continue-story') && q.options && (
+            {/* True-false: 2 big side-by-side buttons */}
+            {q.type === 'true-false' && q.options && (
+              <div className="grid grid-cols-2 gap-4 mt-2">
+                {q.options.map((option, i) => {
+                  const isSelected = selectedOption === i;
+                  const isCorrect = i === q.correctIndex;
+                  const isTrue = i === 0;
+                  let cls = 'w-full py-8 rounded-3xl border-4 font-extrabold text-xl transition-all flex flex-col items-center gap-2 ';
+
+                  if (answerState === 'unanswered') {
+                    cls += isTrue
+                      ? 'bg-green-50 border-green-300 hover:border-green-500 hover:bg-green-100 cursor-pointer'
+                      : 'bg-red-50 border-red-300 hover:border-red-500 hover:bg-red-100 cursor-pointer';
+                  } else if (isCorrect) {
+                    cls += 'bg-green-100 border-green-500 text-green-800';
+                  } else if (isSelected && !isCorrect) {
+                    cls += 'bg-red-100 border-red-500 text-red-800';
+                  } else {
+                    cls += 'bg-muted/30 border-border opacity-50';
+                  }
+
+                  return (
+                    <motion.button
+                      key={i}
+                      whileHover={answerState === 'unanswered' ? { scale: 1.04, y: -4 } : {}}
+                      whileTap={answerState === 'unanswered' ? { scale: 0.97 } : {}}
+                      onClick={() => handleAnswer(i)}
+                      className={cls}
+                      disabled={answerState !== 'unanswered'}
+                    >
+                      <span className="text-4xl">{isTrue ? '✅' : '❌'}</span>
+                      <span>{isTrue ? 'Дұрыс' : 'Бұрыс'}</span>
+                      {answerState !== 'unanswered' && isCorrect && <CheckCircle2 className="w-6 h-6 text-green-600" />}
+                      {answerState !== 'unanswered' && isSelected && !isCorrect && <XCircle className="w-6 h-6 text-red-500" />}
+                    </motion.button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Multiple choice / character options */}
+            {(q.type !== 'continue-story' && q.type !== 'true-false') && q.options && (
               <div className="grid grid-cols-1 gap-3">
                 {q.options.map((option, i) => {
                   const isSelected = selectedOption === i;
@@ -517,8 +566,15 @@ export default function QuizPage() {
               )}
             </AnimatePresence>
 
+            {/* Hint for true-false after answer */}
+            {q.type === 'true-false' && q.hint && answerState !== 'unanswered' && (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-4 bg-yellow-50 border-2 border-yellow-200 text-yellow-800 rounded-xl px-4 py-2 text-sm font-bold flex items-center gap-2">
+                <Lightbulb className="w-4 h-4 flex-shrink-0" /> {q.hint}
+              </motion.div>
+            )}
+
             {/* Hint */}
-            {q.hint && q.type !== 'image-match' && answerState === 'unanswered' && (
+            {q.hint && q.type !== 'true-false' && answerState === 'unanswered' && (
               <div className="mt-4">
                 {!showHint ? (
                   <button onClick={() => setShowHint(true)} className="text-sm font-bold text-muted-foreground hover:text-primary flex items-center gap-1 transition-colors">
