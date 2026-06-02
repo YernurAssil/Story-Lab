@@ -158,6 +158,7 @@ export default function StoryDetail() {
   const [ratingDone, setRatingDone] = useState(false);
 
   const [currentPage, setCurrentPage] = useState(0);
+  const touchStartX = useRef<number>(0);
 
   // ── TTS ──────────────────────────────────────────────────────────────────
   const [isSpeaking, setIsSpeaking] = useState(false);
@@ -293,6 +294,18 @@ export default function StoryDetail() {
     window.speechSynthesis?.cancel();
     setIsSpeaking(false);
     setIsPaused(false);
+  };
+
+  // ── Swipe gestures ────────────────────────────────────────────────────────
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0].clientX;
+  };
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    const dx = e.changedTouches[0].clientX - touchStartX.current;
+    if (Math.abs(dx) > 50) {
+      if (dx < 0) goNext();
+      else goPrev();
+    }
   };
 
   if (isLoading) {
@@ -642,7 +655,7 @@ export default function StoryDetail() {
           >
             {/* ── READ ── */}
             {activeTab === 'read' && (
-              <div>
+              <div onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
                 {showPagination && (
                   <div className="flex items-center justify-between mb-4 pb-4 border-b-2 border-dashed border-border">
                     <span className="text-sm font-bold text-muted-foreground">
@@ -724,35 +737,54 @@ export default function StoryDetail() {
                 </AnimatePresence>
 
                 {showPagination && (
-                  <div className="flex items-center justify-between mt-8 pt-6 border-t-2 border-dashed border-border">
-                    <button
-                      onClick={goPrev}
-                      disabled={currentPage === 0}
-                      className="flex items-center gap-2 px-6 py-3 bg-muted rounded-2xl font-bold text-foreground hover:bg-primary/10 hover:text-primary transition-all disabled:opacity-30 disabled:cursor-not-allowed"
-                    >
-                      <ChevronLeft className="w-5 h-5" /> Алдыңғы
-                    </button>
-
-                    <span className="font-bold text-muted-foreground text-sm">
-                      {currentPage + 1} / {totalPages}
-                    </span>
-
-                    {currentPage < totalPages - 1 ? (
+                  <>
+                    <div className="flex items-center justify-between mt-8 pt-6 border-t-2 border-dashed border-border gap-2">
                       <button
-                        onClick={goNext}
-                        className="flex items-center gap-2 px-6 py-3 bg-primary text-white rounded-2xl font-bold shadow-[0_4px_0_hsl(var(--primary-border))] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all"
+                        onClick={goPrev}
+                        disabled={currentPage === 0}
+                        className="flex items-center gap-1.5 px-4 sm:px-6 py-3 bg-muted rounded-2xl font-bold text-foreground hover:bg-primary/10 hover:text-primary transition-all disabled:opacity-30 disabled:cursor-not-allowed text-sm sm:text-base"
                       >
-                        Келесі <ChevronRight className="w-5 h-5" />
+                        <ChevronLeft className="w-5 h-5" /> <span className="hidden xs:inline">Алдыңғы</span>
                       </button>
-                    ) : (
-                      <button
-                        onClick={() => setActiveTab('record')}
-                        className="flex items-center gap-2 px-6 py-3 bg-rose-500 text-white rounded-2xl font-bold shadow-[0_4px_0_hsl(350,80%,40%)] hover:-translate-y-0.5 transition-all"
+
+                      <span className="font-bold text-muted-foreground text-sm whitespace-nowrap">
+                        {currentPage + 1} / {totalPages}
+                      </span>
+
+                      {currentPage < totalPages - 1 ? (
+                        <button
+                          onClick={goNext}
+                          className="flex items-center gap-1.5 px-4 sm:px-6 py-3 bg-primary text-white rounded-2xl font-bold shadow-[0_4px_0_hsl(var(--primary-border))] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-sm sm:text-base"
+                        >
+                          <span className="hidden xs:inline">Келесі</span> <ChevronRight className="w-5 h-5" />
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => setActiveTab('record')}
+                          className="flex items-center gap-1.5 px-4 sm:px-6 py-3 bg-rose-500 text-white rounded-2xl font-bold shadow-[0_4px_0_hsl(350,80%,40%)] hover:-translate-y-0.5 transition-all text-sm sm:text-base"
+                        >
+                          🎙 <span className="hidden xs:inline">Дауысыңды жаз!</span>
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Completion celebration */}
+                    {currentPage === totalPages - 1 && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 16, scale: 0.92 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        transition={{ delay: 0.25, type: 'spring', stiffness: 260, damping: 20 }}
+                        className="mt-5 p-5 bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 rounded-3xl text-white text-center shadow-xl border-4 border-amber-300"
                       >
-                        🎙 Дауысыңды жаз!
-                      </button>
+                        <div className="text-4xl mb-1">🎉</div>
+                        <h3 className="text-lg font-display font-extrabold">Ертегіні бітірдіңіз!</h3>
+                        <p className="text-white/85 text-sm mt-0.5">Сіз керемет оқушысыз! Тағы ертегі оқып көріңіз.</p>
+                        <Link href="/library" className="mt-3 inline-block px-5 py-2 bg-white text-amber-600 font-extrabold rounded-2xl text-sm shadow hover:scale-105 transition-transform">
+                          Кітапханаға →
+                        </Link>
+                      </motion.div>
                     )}
-                  </div>
+                  </>
                 )}
               </div>
             )}
