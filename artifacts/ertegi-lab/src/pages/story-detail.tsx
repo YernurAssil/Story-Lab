@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useRoute } from "wouter";
 import { useStory, useAddVoiceRecording, useDeleteVoiceRecording, useToggleFavorite, useIncrementReadCount, useSaveStory, useRateStory } from "@/hooks/use-stories";
-import { ArrowLeft, Edit, Headphones, PlayCircle, Image as ImageIcon, BookOpen, Heart, Share2, Trash2, Check, ChevronLeft, ChevronRight, Gamepad2, Mic, Play, Pause, Star, Lock, Unlock, Eye, EyeOff } from "lucide-react";
+import { ArrowLeft, Edit, Headphones, PlayCircle, Image as ImageIcon, BookOpen, Heart, Share2, Trash2, Check, ChevronLeft, ChevronRight, Gamepad2, Mic, Play, Pause, Star, Lock, Unlock, Eye, EyeOff, Volume2, VolumeX, Square } from "lucide-react";
 import { trackRead } from "@/lib/stats";
 import { Link } from "wouter";
 import { AudioRecorder } from "@/components/AudioRecorder";
@@ -158,6 +158,18 @@ export default function StoryDetail() {
   const [ratingDone, setRatingDone] = useState(false);
 
   const [currentPage, setCurrentPage] = useState(0);
+
+  // ── TTS ──────────────────────────────────────────────────────────────────
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+
+  // ── Font size ─────────────────────────────────────────────────────────────
+  const FONT_SIZE_CLASSES = ['text-base', 'text-lg', 'text-xl', 'text-2xl'] as const;
+  const [fontSizeIdx, setFontSizeIdx] = useState<number>(() => {
+    try { const s = localStorage.getItem('ertegi_font_size'); return s ? Math.max(0, Math.min(3, parseInt(s))) : 2; } catch { return 2; }
+  });
+  const decreaseFontSize = () => setFontSizeIdx(i => { const v = Math.max(0, i - 1); try { localStorage.setItem('ertegi_font_size', String(v)); } catch {} return v; });
+  const increaseFontSize = () => setFontSizeIdx(i => { const v = Math.min(3, i + 1); try { localStorage.setItem('ertegi_font_size', String(v)); } catch {} return v; });
   const [uploadedVideoUrl, setUploadedVideoUrl] = useState<string | null>(null);
   const [videoLoadState, setVideoLoadState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
 
@@ -196,9 +208,41 @@ export default function StoryDetail() {
     }
   }, [story?.videoFile]);
 
+  // Load saved reading progress
   useEffect(() => {
-    setCurrentPage(0);
+    if (!id) return;
+    try {
+      const saved = localStorage.getItem(`ertegi_progress_${id}`);
+      setCurrentPage(saved ? Math.max(0, parseInt(saved)) : 0);
+    } catch {
+      setCurrentPage(0);
+    }
+    window.speechSynthesis?.cancel();
+    setIsSpeaking(false);
+    setIsPaused(false);
   }, [id]);
+
+  // Save reading progress
+  useEffect(() => {
+    if (!id || !story) return;
+    try {
+      if (currentPage > 0) {
+        localStorage.setItem(`ertegi_progress_${id}`, String(currentPage));
+      } else {
+        localStorage.removeItem(`ertegi_progress_${id}`);
+      }
+    } catch {}
+  }, [id, currentPage, story]);
+
+  // Stop TTS when switching tab or page
+  useEffect(() => {
+    window.speechSynthesis?.cancel();
+    setIsSpeaking(false);
+    setIsPaused(false);
+  }, [activeTab, currentPage]);
+
+  // Cleanup TTS on unmount
+  useEffect(() => () => { window.speechSynthesis?.cancel(); }, []);
 
   const pages = story ? paginateContent(story.content) : [];
   const totalPages = pages.length;
@@ -216,6 +260,40 @@ export default function StoryDetail() {
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
   }, [activeTab, goNext, goPrev]);
+
+  // ── TTS functions ─────────────────────────────────────────────────────────
+  const speakPage = useCallback(() => {
+    if (!pages[currentPage] || !window.speechSynthesis) return;
+    window.speechSynthesis.cancel();
+    const text = pages[currentPage].replace(/\n+/g, ' ').trim();
+    const utterance = new SpeechSynthesisUtterance(text);
+    const voices = window.speechSynthesis.getVoices();
+    const kkVoice = voices.find(v => v.lang.startsWith('kk'));
+    const ruVoice = voices.find(v => v.lang.startsWith('ru'));
+    if (kkVoice) utterance.voice = kkVoice;
+    else if (ruVoice) utterance.voice = ruVoice;
+    utterance.lang = kkVoice ? 'kk-KZ' : (ruVoice ? 'ru-RU' : 'ru-RU');
+    utterance.rate = 0.82;
+    utterance.pitch = 1.05;
+    utterance.onstart = () => { setIsSpeaking(true); setIsPaused(false); };
+    utterance.onend = () => { setIsSpeaking(false); setIsPaused(false); };
+    utterance.onerror = () => { setIsSpeaking(false); setIsPaused(false); };
+    utterance.onpause = () => setIsPaused(true);
+    utterance.onresume = () => setIsPaused(false);
+    window.speechSynthesis.speak(utterance);
+  }, [pages, currentPage]);
+
+  const togglePauseSpeech = () => {
+    if (!window.speechSynthesis) return;
+    if (isPaused) { window.speechSynthesis.resume(); setIsPaused(false); }
+    else { window.speechSynthesis.pause(); setIsPaused(true); }
+  };
+
+  const stopSpeech = () => {
+    window.speechSynthesis?.cancel();
+    setIsSpeaking(false);
+    setIsPaused(false);
+  };
 
   if (isLoading) {
     return (
@@ -566,7 +644,7 @@ export default function StoryDetail() {
             {activeTab === 'read' && (
               <div>
                 {showPagination && (
-                  <div className="flex items-center justify-between mb-6 pb-4 border-b-2 border-dashed border-border">
+                  <div className="flex items-center justify-between mb-4 pb-4 border-b-2 border-dashed border-border">
                     <span className="text-sm font-bold text-muted-foreground">
                       📄 {currentPage + 1} / {totalPages} бет
                     </span>
@@ -582,6 +660,52 @@ export default function StoryDetail() {
                   </div>
                 )}
 
+                {/* ── TTS + Font size toolbar ── */}
+                <div className="flex items-center justify-between mb-5 gap-3">
+                  <div className="flex items-center gap-2">
+                    {!isSpeaking ? (
+                      <button
+                        onClick={speakPage}
+                        className="flex items-center gap-1.5 px-3 py-2 bg-green-50 border-2 border-green-200 text-green-700 font-bold rounded-xl hover:bg-green-100 transition-all text-sm"
+                      >
+                        <Volume2 className="w-4 h-4" /> Тыңдау
+                      </button>
+                    ) : (
+                      <>
+                        <button
+                          onClick={togglePauseSpeech}
+                          className="flex items-center gap-1.5 px-3 py-2 bg-blue-50 border-2 border-blue-200 text-blue-700 font-bold rounded-xl hover:bg-blue-100 transition-all text-sm"
+                        >
+                          {isPaused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
+                          {isPaused ? 'Жалғастыру' : 'Үзу'}
+                        </button>
+                        <button
+                          onClick={stopSpeech}
+                          className="p-2 bg-red-50 border-2 border-red-200 text-red-600 rounded-xl hover:bg-red-100 transition-all"
+                          title="Тоқтату"
+                        >
+                          <Square className="w-4 h-4" />
+                        </button>
+                        <span className="text-xs text-green-600 font-bold animate-pulse">🔊 Оқылуда...</span>
+                      </>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={decreaseFontSize}
+                      disabled={fontSizeIdx === 0}
+                      className="w-9 h-9 flex items-center justify-center bg-muted border-2 border-border rounded-xl font-extrabold text-sm hover:border-primary hover:text-primary transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+                      title="Кішірейту"
+                    >A-</button>
+                    <button
+                      onClick={increaseFontSize}
+                      disabled={fontSizeIdx === 3}
+                      className="w-10 h-9 flex items-center justify-center bg-muted border-2 border-border rounded-xl font-extrabold hover:border-primary hover:text-primary transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+                      title="Үлкейту"
+                    >A+</button>
+                  </div>
+                </div>
+
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={currentPage}
@@ -589,11 +713,11 @@ export default function StoryDetail() {
                     animate={{ opacity: 1, x: 0 }}
                     exit={{ opacity: 0, x: -30 }}
                     transition={{ duration: 0.2 }}
-                    className="prose prose-xl md:prose-2xl max-w-none font-sans text-foreground leading-relaxed min-h-[200px]"
+                    className="max-w-none font-sans text-foreground leading-relaxed min-h-[200px]"
                   >
                     {pages[currentPage]?.split('\n').map((line, i) =>
                       line.trim()
-                        ? <p key={i} className="mb-5 text-xl md:text-2xl leading-loose">{line}</p>
+                        ? <p key={i} className={`mb-5 ${FONT_SIZE_CLASSES[fontSizeIdx]} leading-loose`}>{line}</p>
                         : <br key={i} />
                     )}
                   </motion.div>

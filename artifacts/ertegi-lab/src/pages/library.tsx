@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { useStories, useDeleteStory, useToggleFavorite } from "@/hooks/use-stories";
-import { BookOpen, Tv, Image as ImageIcon, Sparkles, Search, Trash2, PlusCircle, Heart, ArrowUpDown, AlertTriangle } from "lucide-react";
+import { BookOpen, Tv, Image as ImageIcon, Sparkles, Search, Trash2, PlusCircle, Heart, ArrowUpDown, AlertTriangle, Clock, BookMarked } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { StoryCategory } from "@/lib/storage";
 
@@ -65,6 +65,18 @@ export default function Library() {
       if (sort === 'popular') return (b.readCount || 0) - (a.readCount || 0);
       return 0;
     });
+
+  const getReadingTime = (content: string) => {
+    const words = content.trim().split(/\s+/).length;
+    return Math.max(1, Math.ceil(words / 130));
+  };
+
+  const getReadingProgress = (storyId: string): number | null => {
+    try {
+      const saved = localStorage.getItem(`ertegi_progress_${storyId}`);
+      return saved ? parseInt(saved) : null;
+    } catch { return null; }
+  };
 
   const getCategoryLabel = (cat: string) => {
     if (cat === 'fairy-tale') return 'Ертегі';
@@ -228,18 +240,32 @@ export default function Library() {
                       </p>
 
                       {/* Footer */}
-                      <div className="mt-auto pt-3 border-t-2 border-dashed border-border flex items-center justify-between">
-                        <div className="flex gap-2 text-muted-foreground">
-                          {story.audioFile && <MicIcon className="w-4 h-4 text-primary" />}
-                          {story.videoUrl && <Tv className="w-4 h-4 text-orange-500" />}
-                          {story.images && story.images.length > 0 && <ImageIcon className="w-4 h-4 text-secondary" />}
-                          {story.voiceRecordings && story.voiceRecordings.length > 0 && (
-                            <span className="text-xs font-bold text-primary">🎙 {story.voiceRecordings.length}</span>
-                          )}
+                      <div className="mt-auto pt-3 border-t-2 border-dashed border-border space-y-2">
+                        {/* Progress badge */}
+                        {(() => {
+                          const progress = getReadingProgress(story.id);
+                          return progress !== null ? (
+                            <div className="flex items-center gap-1.5 text-xs font-bold text-amber-600 bg-amber-50 border border-amber-200 rounded-full px-2.5 py-1 w-fit">
+                              <BookMarked className="w-3 h-3" /> {progress + 1}-бетте тоқтаған
+                            </div>
+                          ) : null;
+                        })()}
+                        <div className="flex items-center justify-between">
+                          <div className="flex gap-2 text-muted-foreground items-center">
+                            {story.audioFile && <span className="text-primary text-xs">🎙</span>}
+                            {story.videoUrl && <Tv className="w-4 h-4 text-orange-500" />}
+                            {story.images && story.images.length > 0 && <ImageIcon className="w-4 h-4 text-secondary" />}
+                            {story.voiceRecordings && story.voiceRecordings.length > 0 && (
+                              <span className="text-xs font-bold text-primary">🎙 {story.voiceRecordings.length}</span>
+                            )}
+                            <span className="flex items-center gap-1 text-xs text-muted-foreground font-medium">
+                              <Clock className="w-3 h-3" /> {getReadingTime(story.content)} мин
+                            </span>
+                          </div>
+                          {story.readCount ? (
+                            <span className="text-xs text-muted-foreground font-bold">👁 {story.readCount}</span>
+                          ) : null}
                         </div>
-                        {story.readCount ? (
-                          <span className="text-xs text-muted-foreground font-bold">👁 {story.readCount}</span>
-                        ) : null}
                       </div>
                     </div>
                   </Link>
