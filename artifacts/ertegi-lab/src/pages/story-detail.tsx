@@ -1,13 +1,15 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useRoute } from "wouter";
 import { useStory, useAddVoiceRecording, useDeleteVoiceRecording, useToggleFavorite, useIncrementReadCount, useSaveStory, useRateStory } from "@/hooks/use-stories";
-import { ArrowLeft, Edit, Headphones, PlayCircle, Image as ImageIcon, BookOpen, Heart, Share2, Trash2, Check, ChevronLeft, ChevronRight, Gamepad2, Mic, Play, Pause, Star, Lock, Unlock, Eye, EyeOff, Volume2, VolumeX, Square } from "lucide-react";
+import { ArrowLeft, Edit, Headphones, PlayCircle, Image as ImageIcon, BookOpen, Heart, Share2, Trash2, Check, ChevronLeft, ChevronRight, Gamepad2, Mic, Play, Pause, Star, Lock, Unlock, Eye, EyeOff, Volume2, VolumeX, Square, Bookmark, FileDown } from "lucide-react";
 import { trackRead } from "@/lib/stats";
 import { Link } from "wouter";
 import { AudioRecorder } from "@/components/AudioRecorder";
 import { Slideshow } from "@/components/Slideshow";
 import { motion, AnimatePresence } from "framer-motion";
 import { apiClient } from "@/lib/api-client";
+import { useBookmarks } from "@/hooks/use-bookmarks";
+import { exportStoryToPdf } from "@/lib/pdf-export";
 
 // ─── Pagination helper ────────────────────────────────────────────────────────
 function splitLongLine(line: string, charsPerPage: number): string[] {
@@ -149,6 +151,9 @@ export default function StoryDetail() {
   const incrementReadCount = useIncrementReadCount();
   const saveStory = useSaveStory();
   const rateStory = useRateStory();
+
+  const { isBookmarked, toggleBookmark } = useBookmarks();
+  const [bookmarkFlash, setBookmarkFlash] = useState(false);
 
   const [activeTab, setActiveTab] = useState<'read' | 'listen' | 'watch' | 'record'>('read');
   const [copied, setCopied] = useState(false);
@@ -353,6 +358,25 @@ export default function StoryDetail() {
     }).catch(() => alert(`Сілтемені көшіріңіз: ${window.location.href}`));
   };
 
+  const handleBookmarkToggle = () => {
+    if (!story) return;
+    toggleBookmark({ id: story.id, title: story.title, coverEmoji: story.coverEmoji, category: story.category });
+    setBookmarkFlash(true);
+    setTimeout(() => setBookmarkFlash(false), 1200);
+  };
+
+  const handlePdfExport = () => {
+    if (!story) return;
+    exportStoryToPdf({
+      title: story.title,
+      description: story.description,
+      category: story.category,
+      coverEmoji: story.coverEmoji,
+      content: story.content,
+      images: story.images,
+    });
+  };
+
   const getEmbedUrl = (url: string) => {
     if (url.includes('youtube.com/watch?v=')) return url.replace('watch?v=', 'embed/');
     if (url.includes('youtu.be/')) return 'https://www.youtube.com/embed/' + url.split('youtu.be/')[1];
@@ -381,16 +405,47 @@ export default function StoryDetail() {
               <ArrowLeft className="w-5 h-5" /> Артқа
             </Link>
             <div className="flex items-center gap-2">
+              {/* PDF export */}
+              <button
+                onClick={handlePdfExport}
+                title="PDF ретінде жүктеу"
+                className="flex items-center gap-1.5 bg-white dark:bg-card border-2 border-border px-3 py-2 rounded-xl font-bold text-sm hover:border-violet-400 hover:text-violet-600 transition-all shadow-sm"
+              >
+                <FileDown className="w-4 h-4" />
+                <span className="hidden sm:inline">PDF</span>
+              </button>
+
+              {/* Bookmark toggle */}
+              <AnimatePresence mode="wait">
+                <motion.button
+                  key={isBookmarked(story.id) ? 'bm-on' : 'bm-off'}
+                  initial={{ scale: 0.85 }} animate={{ scale: 1 }} exit={{ scale: 0.85 }}
+                  onClick={handleBookmarkToggle}
+                  title={isBookmarked(story.id) ? 'Бетбелгіден алу' : 'Кейін оқу'}
+                  className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 font-bold text-sm transition-all shadow-sm ${
+                    isBookmarked(story.id)
+                      ? 'bg-amber-400 border-amber-400 text-white'
+                      : 'bg-white dark:bg-card border-border text-muted-foreground hover:border-amber-400 hover:text-amber-500'
+                  }`}
+                >
+                  <Bookmark className={`w-4 h-4 ${isBookmarked(story.id) ? 'fill-current' : ''}`} />
+                  <span className="hidden sm:inline">{isBookmarked(story.id) ? 'Сақталды' : 'Кейін оқу'}</span>
+                </motion.button>
+              </AnimatePresence>
+
+              {/* Share */}
               <button
                 onClick={handleShare}
-                className="flex items-center gap-2 bg-white border-2 border-border px-4 py-2 rounded-xl font-bold text-sm hover:border-secondary transition-all shadow-sm"
+                className="flex items-center gap-1.5 bg-white dark:bg-card border-2 border-border px-3 py-2 rounded-xl font-bold text-sm hover:border-secondary transition-all shadow-sm"
               >
                 {copied ? <Check className="w-4 h-4 text-green-500" /> : <Share2 className="w-4 h-4" />}
-                {copied ? 'Көшірілді!' : 'Бөлісу'}
+                <span className="hidden sm:inline">{copied ? 'Көшірілді!' : 'Бөлісу'}</span>
               </button>
+
+              {/* Favorite */}
               <button
                 onClick={() => toggleFavorite.mutate(story.id)}
-                className={`p-2 rounded-xl border-2 transition-all shadow-sm ${story.isFavorite ? 'bg-rose-500 border-rose-500 text-white' : 'bg-white border-border text-muted-foreground hover:text-rose-500'}`}
+                className={`p-2 rounded-xl border-2 transition-all shadow-sm ${story.isFavorite ? 'bg-rose-500 border-rose-500 text-white' : 'bg-white dark:bg-card border-border text-muted-foreground hover:text-rose-500'}`}
               >
                 <Heart className={`w-5 h-5 ${story.isFavorite ? 'fill-current' : ''}`} />
               </button>

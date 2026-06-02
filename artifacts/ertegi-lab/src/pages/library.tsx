@@ -1,17 +1,19 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { useStories, useDeleteStory, useToggleFavorite } from "@/hooks/use-stories";
-import { BookOpen, Tv, Image as ImageIcon, Sparkles, Search, Trash2, PlusCircle, Heart, ArrowUpDown, AlertTriangle, Clock, BookMarked } from "lucide-react";
+import { BookOpen, Tv, Image as ImageIcon, Sparkles, Search, Trash2, PlusCircle, Heart, ArrowUpDown, AlertTriangle, Clock, BookMarked, Bookmark } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { StoryCategory } from "@/lib/storage";
+import { useBookmarks } from "@/hooks/use-bookmarks";
 
-type FilterType = StoryCategory | 'all' | 'favorites';
+type FilterType = StoryCategory | 'all' | 'favorites' | 'bookmarks';
 type SortType = 'newest' | 'oldest' | 'title' | 'popular';
 
 export default function Library() {
   const { data: stories, isLoading } = useStories();
   const deleteStory = useDeleteStory();
   const toggleFavorite = useToggleFavorite();
+  const { bookmarks, isBookmarked, removeBookmark } = useBookmarks();
   const [filter, setFilter] = useState<FilterType>('all');
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<SortType>('newest');
@@ -28,6 +30,7 @@ export default function Library() {
     cartoon: allStories.filter(s => s.category === 'cartoon').length,
     custom: allStories.filter(s => s.category === 'custom').length,
     favorites: allStories.filter(s => s.isFavorite).length,
+    bookmarks: bookmarks.length,
   };
 
   const categories: { id: FilterType; label: string; icon: any; color: string }[] = [
@@ -36,6 +39,7 @@ export default function Library() {
     { id: 'comic', label: 'Комикстер', icon: ImageIcon, color: '' },
     { id: 'cartoon', label: 'Мультфильмдер', icon: Tv, color: '' },
     { id: 'favorites', label: 'Таңдаулылар', icon: Heart, color: '' },
+    { id: 'bookmarks', label: 'Кейін оқу', icon: Bookmark, color: '' },
   ];
 
   const sortOptions: { id: SortType; label: string }[] = [
@@ -48,6 +52,7 @@ export default function Library() {
   const filteredStories = allStories
     .filter(s => {
       if (filter === 'favorites') return s.isFavorite;
+      if (filter === 'bookmarks') return isBookmarked(s.id);
       if (filter !== 'all') return s.category === filter;
       return true;
     })
@@ -176,11 +181,13 @@ export default function Library() {
                   isActive
                     ? cat.id === 'favorites'
                       ? 'bg-rose-500 text-white shadow-[0_4px_0_hsl(350,80%,40%)] -translate-y-0.5'
+                      : cat.id === 'bookmarks'
+                      ? 'bg-amber-400 text-white shadow-[0_4px_0_hsl(40,80%,35%)] -translate-y-0.5'
                       : 'bg-primary text-white shadow-[0_4px_0_hsl(var(--primary-border))] -translate-y-0.5'
                     : 'bg-white border-2 border-border text-muted-foreground hover:border-primary/50 shadow-sm'
                 }`}
               >
-                <Icon className={`w-5 h-5 ${isActive ? 'text-white' : cat.id === 'favorites' ? 'text-rose-500' : ''}`} />
+                <Icon className={`w-5 h-5 ${isActive ? 'text-white' : cat.id === 'favorites' ? 'text-rose-500' : cat.id === 'bookmarks' ? 'text-amber-500' : ''}`} />
                 {cat.label}
                 <span className={`text-xs px-2 py-0.5 rounded-full font-extrabold ${isActive ? 'bg-white/20 text-white' : 'bg-muted text-muted-foreground'}`}>
                   {count}
@@ -302,21 +309,25 @@ export default function Library() {
             </AnimatePresence>
           </div>
         ) : (
-          <div className="text-center py-20 bg-white border-4 border-dashed border-border rounded-3xl">
+          <div className="text-center py-20 bg-white dark:bg-card border-4 border-dashed border-border rounded-3xl">
             <div className="text-6xl mb-4">
-              {filter === 'favorites' ? '💔' : '🕵️‍♂️'}
+              {filter === 'favorites' ? '💔' : filter === 'bookmarks' ? '🔖' : '🕵️‍♂️'}
             </div>
             <h3 className="text-2xl font-display font-bold text-foreground mb-2">
-              {filter === 'favorites' ? 'Таңдаулылар жоқ' : 'Ештеңе табылмады'}
+              {filter === 'favorites' ? 'Таңдаулылар жоқ'
+               : filter === 'bookmarks' ? 'Бетбелгі жоқ'
+               : 'Ештеңе табылмады'}
             </h3>
             <p className="text-muted-foreground font-medium mb-6">
               {filter === 'favorites'
                 ? 'Ертегіні ❤️ басып таңдаулыларға қосыңыз'
+                : filter === 'bookmarks'
+                ? 'Ертегіге кіріп 🔖 «Кейін оқу» батырмасын басыңыз'
                 : search
                   ? `"${search}" бойынша нәтиже жоқ`
                   : 'Бұл бөлімде әзірге ертегі жоқ'}
             </p>
-            {filter !== 'favorites' && (
+            {filter !== 'favorites' && filter !== 'bookmarks' && (
               <Link
                 href="/add"
                 className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white font-bold rounded-xl shadow-[0_4px_0_hsl(var(--primary-border))] hover:-translate-y-1 active:translate-y-1 active:shadow-none transition-all"
