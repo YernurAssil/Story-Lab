@@ -10,6 +10,7 @@ export interface Story {
   videoUrl?: string;
   videoFile?: string;
   quizEnabled: boolean;
+  quizQuestions?: unknown[];
   audioFile?: string;
   images: string[];
   voiceRecordings: string[];

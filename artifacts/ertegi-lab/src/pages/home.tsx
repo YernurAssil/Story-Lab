@@ -24,7 +24,7 @@ const stagger = {
   container: { animate: { transition: { staggerChildren: 0.08 } } },
   item: {
     initial: { opacity: 0, y: 18 },
-    animate: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 280, damping: 22 } },
+    animate: { opacity: 1, y: 0, transition: { type: 'spring' as const, stiffness: 280, damping: 22 } },
   },
 };
 

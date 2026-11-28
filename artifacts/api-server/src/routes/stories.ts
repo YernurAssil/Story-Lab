@@ -321,10 +321,13 @@ router.get("/videos/:key", async (req, res) => {
 });
 
 // Streaming endpoint — returns binary video directly, supports Range requests for seeking
-router.get("/videos/:key/stream", async (req, res) => {
+router.get("/videos/:key/stream", async (req, res): Promise<void> => {
   try {
     const rows = await db.select().from(videoFilesTable).where(eq(videoFilesTable.key, req.params.key));
-    if (!rows[0]) return res.status(404).json({ error: "Видео табылмады" });
+    if (!rows[0]) {
+      res.status(404).json({ error: "Видео табылмады" });
+      return;
+    }
 
     const dataBase64: string = rows[0].dataBase64;
 
@@ -369,7 +372,7 @@ router.get("/videos/:key/stream", async (req, res) => {
     }
   } catch (err) {
     console.error(err);
-    return res.status(500).json({ error: "Internal server error" });
+    res.status(500).json({ error: "Internal server error" });
   }
 });
 

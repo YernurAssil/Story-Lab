@@ -216,7 +216,7 @@ export default function StoryForm() {
   }, [isEdit]);
 
   // ── Draft: auto-save with debounce ──────────────────────────────────────────
-  const saveTimer = useRef<ReturnType<typeof setTimeout>>();
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => {
     if (isEdit || !draftRestored && !form.formState.isDirty) return;
     clearTimeout(saveTimer.current);
