@@ -1,0 +1,16 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+# Creates one free web service. The database lives on Neon (free);
+# paste its connection string into DATABASE_URL when Render asks for it.
+services:
+  - type: web
+    name: ertegi-lab
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/healthz
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: BODY_LIMIT
+        value: 100mb
