@@ -1,6 +1,6 @@
 import { db, storiesTable } from "@workspace/db";
 import { eq, inArray, sql } from "drizzle-orm";
-import { buildSeedStories, TALE_IMAGES } from "./seed-stories";
+import { buildSeedStories, TALE_AUDIO, TALE_IMAGES } from "./seed-stories";
 
 // Demo stories from the original Replit version that are not Kazakh tales
 // (or are replaced by better versions in seed-stories.ts).
@@ -55,4 +55,25 @@ export async function applyTaleImagesOnce() {
   }
 
   await db.execute(sql`INSERT INTO app_meta (key, value) VALUES (${IMAGES_MARKER}, 'done')`);
+}
+
+const AUDIO_MARKER = "kazakh_tale_audio_v1";
+
+// Runs once per database: gives the Kazakh tales their narration if they
+// have no audio yet.
+export async function applyTaleAudioOnce() {
+  const done = await db.execute(sql`SELECT 1 FROM app_meta WHERE key = ${AUDIO_MARKER}`);
+  if (done.rows.length > 0) return;
+
+  const rows = await db
+    .select({ id: storiesTable.id, title: storiesTable.title, audioFile: storiesTable.audioFile })
+    .from(storiesTable);
+  for (const row of rows) {
+    const audio = TALE_AUDIO[row.title];
+    if (audio && !row.audioFile) {
+      await db.update(storiesTable).set({ audioFile: audio }).where(eq(storiesTable.id, row.id));
+    }
+  }
+
+  await db.execute(sql`INSERT INTO app_meta (key, value) VALUES (${AUDIO_MARKER}, 'done')`);
 }
