@@ -133,6 +133,12 @@ export const TALE_IMAGES: Record<string, string> = Object.fromEntries(
   STORIES.map((s) => [s.title, s.image]),
 );
 
+// Narration recorded ahead of time with an open Kazakh voice (Piper, ISSAI
+// KazakhTTS data, CC BY 4.0). Files live in the frontend's public folder.
+export const TALE_AUDIO: Record<string, string> = Object.fromEntries(
+  STORIES.map((s) => [s.title, s.image.replace("/images/", "/audio/").replace(/\.svg$/, ".mp3")]),
+);
+
 export function buildSeedStories() {
   const now = Date.now();
   return STORIES.map((s, i) => ({
@@ -144,7 +150,7 @@ export function buildSeedStories() {
     coverEmoji: s.coverEmoji,
     videoUrl: s.videoUrl ?? null,
     videoFile: null,
-    audioFile: null,
+    audioFile: s.image.replace("/images/", "/audio/").replace(/\.svg$/, ".mp3"),
     quizEnabled: true,
     quizQuestions: s.quizQuestions,
     images: [s.image],

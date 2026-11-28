@@ -240,6 +240,7 @@ export default function StoryDetail() {
 
   // Stop TTS when switching tab or page
   useEffect(() => {
+    narrationRef.current?.pause();
     window.speechSynthesis?.cancel();
     setIsSpeaking(false);
     setIsPaused(false);
@@ -266,7 +267,30 @@ export default function StoryDetail() {
   }, [activeTab, goNext, goPrev]);
 
   // ── TTS functions ─────────────────────────────────────────────────────────
+  // Stories with a recorded narration (audioFile) play that instead of the
+  // browser voice, which usually has no Kazakh.
+  const narrationRef = useRef<HTMLAudioElement | null>(null);
+  const stopNarration = () => {
+    const a = narrationRef.current;
+    if (a) { a.pause(); a.currentTime = 0; }
+  };
+  useEffect(() => () => { narrationRef.current?.pause(); narrationRef.current = null; }, [id]);
+
   const speakPage = useCallback(() => {
+    if (story?.audioFile) {
+      window.speechSynthesis?.cancel();
+      let a = narrationRef.current;
+      if (!a || a.src !== new URL(story.audioFile, window.location.href).href) {
+        a?.pause();
+        a = new Audio(story.audioFile);
+        a.onended = () => { setIsSpeaking(false); setIsPaused(false); };
+        a.onerror = () => { setIsSpeaking(false); setIsPaused(false); };
+        narrationRef.current = a;
+      }
+      a.currentTime = 0;
+      void a.play().then(() => { setIsSpeaking(true); setIsPaused(false); }).catch(() => setIsSpeaking(false));
+      return;
+    }
     if (!pages[currentPage] || !window.speechSynthesis) return;
     window.speechSynthesis.cancel();
     const text = pages[currentPage].replace(/\n+/g, ' ').trim();
@@ -285,15 +309,22 @@ export default function StoryDetail() {
     utterance.onpause = () => setIsPaused(true);
     utterance.onresume = () => setIsPaused(false);
     window.speechSynthesis.speak(utterance);
-  }, [pages, currentPage]);
+  }, [pages, currentPage, story?.audioFile]);
 
   const togglePauseSpeech = () => {
+    const a = narrationRef.current;
+    if (a && story?.audioFile) {
+      if (isPaused) { void a.play(); setIsPaused(false); }
+      else { a.pause(); setIsPaused(true); }
+      return;
+    }
     if (!window.speechSynthesis) return;
     if (isPaused) { window.speechSynthesis.resume(); setIsPaused(false); }
     else { window.speechSynthesis.pause(); setIsPaused(true); }
   };
 
   const stopSpeech = () => {
+    stopNarration();
     window.speechSynthesis?.cancel();
     setIsSpeaking(false);
     setIsPaused(false);
