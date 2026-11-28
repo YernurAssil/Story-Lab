@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { useStories, useDeleteStory, useToggleFavorite } from "@/hooks/use-stories";
+import { useAdmin } from "@/lib/admin";
 import { BookOpen, Tv, Image as ImageIcon, Sparkles, Search, Trash2, PlusCircle, Heart, ArrowUpDown, AlertTriangle, Clock, BookMarked, Bookmark } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { StoryCategory } from "@/lib/storage";
@@ -12,6 +13,7 @@ type SortType = 'newest' | 'oldest' | 'title' | 'popular';
 export default function Library() {
   const { data: stories, isLoading } = useStories();
   const deleteStory = useDeleteStory();
+  const { isAdmin } = useAdmin();
   const toggleFavorite = useToggleFavorite();
   const { bookmarks, isBookmarked, removeBookmark } = useBookmarks();
   const [filter, setFilter] = useState<FilterType>('all');
@@ -293,8 +295,8 @@ export default function Library() {
                     <Heart className={`w-4 h-4 ${story.isFavorite ? 'fill-current' : ''}`} />
                   </button>
 
-                  {/* Delete button */}
-                  <button
+                  {/* Delete button (admin only) */}
+                  {isAdmin && <button
                     onClick={(e) => {
                       e.preventDefault();
                       setDeleteTargetId(story.id);
@@ -303,7 +305,7 @@ export default function Library() {
                     title="Өшіру"
                   >
                     <Trash2 className="w-4 h-4" />
-                  </button>
+                  </button>}
                 </motion.div>
               ))}
             </AnimatePresence>

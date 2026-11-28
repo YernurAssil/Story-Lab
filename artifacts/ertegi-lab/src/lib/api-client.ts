@@ -21,13 +21,20 @@ export interface Story {
   createdAt: number;
 }
 
+import { currentAdminPassword, clearAdminPassword } from './admin';
+
 const BASE = '/api';
 
 async function fetchJSON<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
     ...options,
-    headers: { 'Content-Type': 'application/json', ...(options?.headers ?? {}) },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(currentAdminPassword() ? { 'x-admin-password': currentAdminPassword()! } : {}),
+      ...(options?.headers ?? {}),
+    },
   });
+  if (res.status === 401) clearAdminPassword();
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));
     throw new Error(err.error ?? res.statusText);

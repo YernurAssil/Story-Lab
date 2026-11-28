@@ -19,7 +19,7 @@ pnpm install
 pnpm dev                    # API on :8080, site on http://localhost:5173
 ```
 
-Tables are created automatically when the API starts.
+Tables are created automatically when the API starts. Set `ADMIN_PASSWORD` to require a password for adding, editing and deleting stories.
 
 ## Production
 

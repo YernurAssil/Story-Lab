@@ -1,6 +1,6 @@
 import { db, storiesTable } from "@workspace/db";
-import { inArray, sql } from "drizzle-orm";
-import { buildSeedStories } from "./seed-stories";
+import { eq, inArray, sql } from "drizzle-orm";
+import { buildSeedStories, TALE_IMAGES } from "./seed-stories";
 
 // Demo stories from the original Replit version that are not Kazakh tales
 // (or are replaced by better versions in seed-stories.ts).
@@ -34,4 +34,25 @@ export async function applyKazakhTalesOnce() {
   }
 
   await db.execute(sql`INSERT INTO app_meta (key, value) VALUES (${MARKER}, 'done')`);
+}
+
+const IMAGES_MARKER = "kazakh_tale_images_v1";
+
+// Runs once per database: gives the Kazakh tales their cover picture if they
+// have no pictures yet.
+export async function applyTaleImagesOnce() {
+  const done = await db.execute(sql`SELECT 1 FROM app_meta WHERE key = ${IMAGES_MARKER}`);
+  if (done.rows.length > 0) return;
+
+  const rows = await db
+    .select({ id: storiesTable.id, title: storiesTable.title, images: storiesTable.images })
+    .from(storiesTable);
+  for (const row of rows) {
+    const image = TALE_IMAGES[row.title];
+    if (image && (!row.images || row.images.length === 0)) {
+      await db.update(storiesTable).set({ images: [image] }).where(eq(storiesTable.id, row.id));
+    }
+  }
+
+  await db.execute(sql`INSERT INTO app_meta (key, value) VALUES (${IMAGES_MARKER}, 'done')`);
 }

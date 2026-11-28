@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db, storiesTable, videoFilesTable } from "@workspace/db";
 import { randomUUID } from "crypto";
 import { buildSeedStories } from "../seed-stories";
+import { requireAdmin } from "../middlewares/admin";
 
 const router = Router();
 
@@ -44,7 +45,7 @@ router.get("/stories", async (req, res) => {
   }
 });
 
-router.post("/stories/reset", async (req, res) => {
+router.post("/stories/reset", requireAdmin, async (req, res) => {
   try {
     await db.delete(storiesTable);
     const freshSeeds = buildSeedStories();
@@ -67,7 +68,7 @@ router.get("/stories/:id", async (req, res) => {
   }
 });
 
-router.post("/stories", async (req, res) => {
+router.post("/stories", requireAdmin, async (req, res) => {
   try {
     const {
       title, category, description, content, coverEmoji,
@@ -100,7 +101,7 @@ router.post("/stories", async (req, res) => {
   }
 });
 
-router.put("/stories/:id", async (req, res) => {
+router.put("/stories/:id", requireAdmin, async (req, res) => {
   try {
     const rows = await db.select().from(storiesTable).where(eq(storiesTable.id, req.params.id));
     if (!rows[0]) return res.status(404).json({ error: "Ертегі табылмады" });
@@ -120,7 +121,7 @@ router.put("/stories/:id", async (req, res) => {
   }
 });
 
-router.delete("/stories/:id", async (req, res) => {
+router.delete("/stories/:id", requireAdmin, async (req, res) => {
   try {
     const rows = await db.select().from(storiesTable).where(eq(storiesTable.id, req.params.id));
     if (!rows[0]) return res.status(404).json({ error: "Ертегі табылмады" });
@@ -180,7 +181,7 @@ router.post("/stories/:id/rate", async (req, res) => {
   }
 });
 
-router.post("/stories/:id/voice-recordings", async (req, res) => {
+router.post("/stories/:id/voice-recordings", requireAdmin, async (req, res) => {
   try {
     const rows = await db.select().from(storiesTable).where(eq(storiesTable.id, req.params.id));
     if (!rows[0]) return res.status(404).json({ error: "Ертегі табылмады" });
@@ -194,7 +195,7 @@ router.post("/stories/:id/voice-recordings", async (req, res) => {
   }
 });
 
-router.delete("/stories/:id/voice-recordings/:index", async (req, res) => {
+router.delete("/stories/:id/voice-recordings/:index", requireAdmin, async (req, res) => {
   try {
     const rows = await db.select().from(storiesTable).where(eq(storiesTable.id, req.params.id));
     if (!rows[0]) return res.status(404).json({ error: "Ертегі табылмады" });
@@ -210,7 +211,7 @@ router.delete("/stories/:id/voice-recordings/:index", async (req, res) => {
   }
 });
 
-router.post("/videos", async (req, res) => {
+router.post("/videos", requireAdmin, async (req, res) => {
   try {
     const { key, dataBase64 } = req.body;
     await db.insert(videoFilesTable).values({ key, dataBase64 })
@@ -289,7 +290,7 @@ router.get("/videos/:key/stream", async (req, res): Promise<void> => {
   }
 });
 
-router.delete("/videos/:key", async (req, res) => {
+router.delete("/videos/:key", requireAdmin, async (req, res) => {
   try {
     await db.delete(videoFilesTable).where(eq(videoFilesTable.key, req.params.key));
     return res.status(204).send();

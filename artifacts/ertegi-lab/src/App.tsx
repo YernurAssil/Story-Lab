@@ -11,6 +11,10 @@ import QuizPage from "@/pages/quiz";
 import QuizEditor from "@/pages/quiz-editor";
 import StatsPage from "@/pages/stats";
 import NotFound from "@/pages/not-found";
+import { AdminGate } from "@/components/AdminGate";
+
+const AddPage = () => <AdminGate><StoryForm /></AdminGate>;
+const QuizEditorPage = () => <AdminGate><QuizEditor /></AdminGate>;
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -27,10 +31,10 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/library" component={Library} />
       <Route path="/story/:id" component={StoryDetail} />
-      <Route path="/add" component={StoryForm} />
-      <Route path="/edit/:id" component={StoryForm} />
+      <Route path="/add" component={AddPage} />
+      <Route path="/edit/:id" component={AddPage} />
       <Route path="/quiz/:id" component={QuizPage} />
-      <Route path="/quiz-editor/:id" component={QuizEditor} />
+      <Route path="/quiz-editor/:id" component={QuizEditorPage} />
       <Route path="/stats" component={StatsPage} />
       <Route component={NotFound} />
     </Switch>
