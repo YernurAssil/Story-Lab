@@ -1,7 +1,7 @@
 import app from "./app";
 import { db } from "@workspace/db";
 import { sql } from "drizzle-orm";
-import { applyKazakhTalesOnce } from "./seed-sync";
+import { applyKazakhTalesOnce, applyTaleImagesOnce } from "./seed-sync";
 
 const rawPort = process.env["PORT"];
 
@@ -64,6 +64,7 @@ async function runMigrations() {
       )
     `);
     await applyKazakhTalesOnce();
+    await applyTaleImagesOnce();
     console.log("DB migrations OK");
   } catch (err) {
     console.error("DB migration error:", err);

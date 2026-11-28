@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useRoute, Link } from "wouter";
+import { useAdmin } from "@/lib/admin";
 import { useStory, useStories } from "@/hooks/use-stories";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowLeft, Trophy, RotateCcw, ChevronRight, Lightbulb, CheckCircle2, XCircle, Pencil } from "lucide-react";
@@ -26,6 +27,7 @@ type AnswerState = 'unanswered' | 'correct' | 'wrong';
 
 export default function QuizPage() {
   const [, params] = useRoute("/quiz/:id");
+  const { isAdmin } = useAdmin();
   const id = params?.id || "";
 
   const { data: story, isLoading } = useStory(id);
@@ -208,12 +210,14 @@ export default function QuizPage() {
           >
             ← Ертегіге қайту
           </Link>
+          {isAdmin && (
           <Link
             href={`/edit/${id}`}
             className="inline-flex items-center gap-2 px-6 py-3 bg-white border-2 border-border text-foreground font-bold rounded-xl hover:bg-muted transition-all"
           >
             ✏️ Өңдеу
           </Link>
+          )}
         </div>
       </div>
     );

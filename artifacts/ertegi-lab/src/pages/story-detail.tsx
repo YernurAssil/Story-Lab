@@ -5,6 +5,8 @@ import { ArrowLeft, Edit, Headphones, PlayCircle, Image as ImageIcon, BookOpen, 
 import { trackRead } from "@/lib/stats";
 import { Link } from "wouter";
 import { AudioRecorder } from "@/components/AudioRecorder";
+import { AdminLoginDialog } from "@/components/AdminLoginDialog";
+import { useAdmin } from "@/lib/admin";
 import { Slideshow } from "@/components/Slideshow";
 import { motion, AnimatePresence } from "framer-motion";
 import { apiClient } from "@/lib/api-client";
@@ -179,12 +181,8 @@ export default function StoryDetail() {
   const [uploadedVideoUrl, setUploadedVideoUrl] = useState<string | null>(null);
   const [videoLoadState, setVideoLoadState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
 
-  const [isQuizUnlocked, setIsQuizUnlocked] = useState(false);
+  const { isAdmin, loggedIn, logout } = useAdmin();
   const [showPasswordModal, setShowPasswordModal] = useState(false);
-  const [passwordInput, setPasswordInput] = useState('');
-  const [passwordError, setPasswordError] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const QUIZ_PASSWORD = 'StoryLab2026';
 
   useEffect(() => {
     if (id) {
@@ -546,9 +544,9 @@ export default function StoryDetail() {
                 )}
 
                 {/* Password-protected admin section */}
-                {!isQuizUnlocked ? (
+                {!isAdmin ? (
                   <button
-                    onClick={() => { setShowPasswordModal(true); setPasswordInput(''); setPasswordError(false); }}
+                    onClick={() => setShowPasswordModal(true)}
                     className="inline-flex items-center gap-2 px-4 py-2.5 bg-amber-50 text-amber-700 font-bold rounded-xl border-2 border-amber-200 hover:bg-amber-100 transition-colors text-sm"
                   >
                     <Lock className="w-4 h-4" /> Басқару
@@ -577,99 +575,20 @@ export default function StoryDetail() {
                       </span>
                       {story.quizEnabled ? 'Өшіру' : 'Қосу'}
                     </button>
+{loggedIn && (
                     <button
-                      onClick={() => setIsQuizUnlocked(false)}
+                      onClick={logout}
                       className="inline-flex items-center gap-1.5 px-3 py-2.5 text-xs font-bold rounded-xl border-2 border-border text-muted-foreground hover:bg-muted transition-colors"
-                      title="Жабу"
+                      title="Әкімшіден шығу"
                     >
                       <Lock className="w-3.5 h-3.5" />
                     </button>
+                    )}
                   </>
                 )}
               </div>
 
-              {/* Password Modal */}
-              <AnimatePresence>
-                {showPasswordModal && (
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm px-4"
-                    onClick={(e) => { if (e.target === e.currentTarget) setShowPasswordModal(false); }}
-                  >
-                    <motion.div
-                      initial={{ scale: 0.9, opacity: 0, y: 20 }}
-                      animate={{ scale: 1, opacity: 1, y: 0 }}
-                      exit={{ scale: 0.9, opacity: 0, y: 20 }}
-                      className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm"
-                    >
-                      <div className="flex items-center gap-3 mb-4">
-                        <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center flex-shrink-0">
-                          <Lock className="w-5 h-5 text-amber-600" />
-                        </div>
-                        <div>
-                          <h3 className="font-extrabold text-foreground text-base">Ойын бөлімі</h3>
-                          <p className="text-xs text-muted-foreground">Кіру үшін пароль енгізіңіз</p>
-                        </div>
-                      </div>
-                      <div className="relative mb-3">
-                        <input
-                          type={showPassword ? 'text' : 'password'}
-                          value={passwordInput}
-                          onChange={(e) => { setPasswordInput(e.target.value); setPasswordError(false); }}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              if (passwordInput === QUIZ_PASSWORD) {
-                                setIsQuizUnlocked(true);
-                                setShowPasswordModal(false);
-                                setPasswordInput('');
-                              } else {
-                                setPasswordError(true);
-                              }
-                            }
-                          }}
-                          placeholder="Пароль..."
-                          autoFocus
-                          className={`w-full px-4 py-3 pr-10 rounded-xl border-2 font-medium text-sm outline-none transition-colors ${passwordError ? 'border-red-400 bg-red-50' : 'border-border focus:border-primary bg-muted/30'}`}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPassword(v => !v)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                        >
-                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                        </button>
-                      </div>
-                      {passwordError && (
-                        <p className="text-red-500 text-xs font-medium mb-3">❌ Пароль дұрыс емес</p>
-                      )}
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => setShowPasswordModal(false)}
-                          className="flex-1 px-4 py-2.5 rounded-xl border-2 border-border text-muted-foreground font-bold text-sm hover:bg-muted transition-colors"
-                        >
-                          Болдырмау
-                        </button>
-                        <button
-                          onClick={() => {
-                            if (passwordInput === QUIZ_PASSWORD) {
-                              setIsQuizUnlocked(true);
-                              setShowPasswordModal(false);
-                              setPasswordInput('');
-                            } else {
-                              setPasswordError(true);
-                            }
-                          }}
-                          className="flex-1 px-4 py-2.5 rounded-xl bg-primary text-white font-bold text-sm hover:opacity-90 transition-opacity"
-                        >
-                          <Unlock className="w-4 h-4 inline mr-1.5" />Ашу
-                        </button>
-                      </div>
-                    </motion.div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              <AdminLoginDialog open={showPasswordModal} onClose={() => setShowPasswordModal(false)} />
             </div>
           </div>
         </div>
@@ -883,9 +802,11 @@ export default function StoryDetail() {
                     <div>
                       <p className="font-bold text-amber-800">Дубляж қосылмаған</p>
                       <p className="text-sm text-amber-700 mt-0.5">Ертегіге дубляж қосу үшін өңдеу батырмасын басыңыз</p>
-                      <Link href={`/edit/${story.id}`} className="inline-flex items-center gap-1.5 mt-2 text-sm font-bold text-amber-800 underline hover:no-underline">
-                        <Edit className="w-3.5 h-3.5" /> Дубляж қосу
-                      </Link>
+                      {isAdmin && (
+                        <Link href={`/edit/${story.id}`} className="inline-flex items-center gap-1.5 mt-2 text-sm font-bold text-amber-800 underline hover:no-underline">
+                          <Edit className="w-3.5 h-3.5" /> Дубляж қосу
+                        </Link>
+                      )}
                     </div>
                   </div>
                 )}
@@ -908,6 +829,7 @@ export default function StoryDetail() {
                           <div className="flex-1 min-w-0">
                             <AudioPlayer src={rec} label={`Жазба #${i + 1}`} color="green" />
                           </div>
+                          {isAdmin && (
                           <button
                             onClick={() => handleDeleteRecording(i)}
                             disabled={deletingIndex !== null}
@@ -915,6 +837,7 @@ export default function StoryDetail() {
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
+                          )}
                         </motion.div>
                       ))}
                     </div>
@@ -975,9 +898,11 @@ export default function StoryDetail() {
                         <p className="text-sm text-muted-foreground text-center max-w-xs">
                           Файл тым үлкен немесе сервер қатесі болды. Видеоны қайтадан жүктеп көріңіз.
                         </p>
-                        <Link href={`/edit/${story.id}`} className="inline-flex items-center gap-2 px-4 py-2 bg-secondary text-white font-bold rounded-xl text-sm">
-                          <Edit className="w-4 h-4" /> Өңдеу
-                        </Link>
+                        {isAdmin && (
+                          <Link href={`/edit/${story.id}`} className="inline-flex items-center gap-2 px-4 py-2 bg-secondary text-white font-bold rounded-xl text-sm">
+                            <Edit className="w-4 h-4" /> Өңдеу
+                          </Link>
+                        )}
                       </div>
                     )}
                   </div>
@@ -1043,9 +968,11 @@ export default function StoryDetail() {
                     <div className="text-6xl mb-4">🎬</div>
                     <p className="font-bold text-xl mb-1">Видео немесе медиа жоқ</p>
                     <p className="text-sm mb-6">YouTube сілтемесін немесе MP4 файлын қосыңыз</p>
-                    <Link href={`/edit/${story.id}`} className="inline-flex items-center gap-2 px-6 py-3 bg-secondary text-white font-bold rounded-2xl shadow-md hover:-translate-y-0.5 transition-all">
-                      <Edit className="w-4 h-4" /> Видео қосу
-                    </Link>
+                    {isAdmin && (
+                      <Link href={`/edit/${story.id}`} className="inline-flex items-center gap-2 px-6 py-3 bg-secondary text-white font-bold rounded-2xl shadow-md hover:-translate-y-0.5 transition-all">
+                        <Edit className="w-4 h-4" /> Видео қосу
+                      </Link>
+                    )}
                   </div>
                 )}
               </div>
@@ -1069,7 +996,14 @@ export default function StoryDetail() {
                   </div>
                 </div>
 
-                <AudioRecorder onSave={handleSaveRecording} isSaving={addVoiceRecording.isPending} />
+                {isAdmin ? (
+                  <AudioRecorder onSave={handleSaveRecording} isSaving={addVoiceRecording.isPending} />
+                ) : (
+                  <div className="text-center p-5 bg-amber-50 border-2 border-amber-200 rounded-2xl">
+                    <p className="font-bold text-amber-800 mb-2">Жазбаны сақтау үшін әкімші ретінде кіріңіз</p>
+                    <button onClick={() => setShowPasswordModal(true)} className="text-sm font-bold text-primary underline">Кіру</button>
+                  </div>
+                )}
 
                 {addVoiceRecording.isSuccess && (
                   <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center p-4 bg-green-50 border-2 border-green-200 rounded-2xl">

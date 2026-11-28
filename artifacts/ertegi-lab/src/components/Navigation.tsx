@@ -1,5 +1,7 @@
 import { Link, useLocation } from "wouter";
-import { Sparkles, BookOpen, PlusCircle, Home, BarChart3, Moon, Sun } from "lucide-react";
+import { Sparkles, BookOpen, PlusCircle, Home, BarChart3, Moon, Sun, Lock, LogOut } from "lucide-react";
+import { useAdmin } from "@/lib/admin";
+import { AdminLoginDialog } from "@/components/AdminLoginDialog";
 import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
 
@@ -20,11 +22,13 @@ function useDarkMode() {
 export function Navigation() {
   const [location] = useLocation();
   const [dark, toggleDark] = useDarkMode();
+  const { isAdmin, required, loggedIn, logout } = useAdmin();
+  const [loginOpen, setLoginOpen] = useState(false);
 
   const navItems = [
     { path: "/", label: "Үй", icon: Home, color: "text-primary" },
     { path: "/library", label: "Кітапхана", icon: BookOpen, color: "text-secondary" },
-    { path: "/add", label: "Қосу", icon: PlusCircle, color: "text-accent-foreground" },
+    ...(isAdmin ? [{ path: "/add", label: "Қосу", icon: PlusCircle, color: "text-accent-foreground" }] : []),
     { path: "/stats", label: "Статистика", icon: BarChart3, color: "text-green-600" },
   ];
 
@@ -72,6 +76,20 @@ export function Navigation() {
                 })}
               </div>
 
+              {/* Admin login / logout (only when the server has a password) */}
+              {required && (
+                <button
+                  onClick={() => (loggedIn ? logout() : setLoginOpen(true))}
+                  className="p-2.5 rounded-2xl border-2 border-border hover:border-primary/40 hover:bg-primary/5 transition-all"
+                  aria-label={loggedIn ? "Әкімшіден шығу" : "Әкімші кіруі"}
+                  title={loggedIn ? "Әкімшіден шығу" : "Әкімші кіруі"}
+                >
+                  {loggedIn
+                    ? <LogOut className="w-5 h-5 text-primary" />
+                    : <Lock className="w-5 h-5 text-muted-foreground" />}
+                </button>
+              )}
+
               {/* Dark mode toggle */}
               <button
                 onClick={toggleDark}
@@ -116,6 +134,8 @@ export function Navigation() {
           })}
         </div>
       </nav>
+
+      <AdminLoginDialog open={loginOpen} onClose={() => setLoginOpen(false)} />
 
       {/* Bottom nav spacer on mobile */}
       <div className="sm:hidden h-[64px]" aria-hidden="true" />

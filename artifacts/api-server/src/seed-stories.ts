@@ -13,6 +13,7 @@ type SeedStory = {
   description: string;
   content: string;
   coverEmoji: string;
+  image: string;
   videoUrl?: string;
   quizQuestions: QuizQuestion[];
 };
@@ -22,6 +23,7 @@ type SeedStory = {
 const STORIES: SeedStory[] = [
   {
     title: "Ер Төстік",
+    image: "/images/tales/er-tostik.svg",
     coverEmoji: "🏇",
     description: "Жер астына түсіп, елін жауыздан құтқарған батыр Ер Төстік пен оның сиқырлы аты Шалқұйрық туралы.",
     videoUrl: "https://www.youtube.com/watch?v=KEhf1-avdYE",
@@ -35,6 +37,7 @@ const STORIES: SeedStory[] = [
   },
   {
     title: "Алдар Көсе мен Шығайбай",
+    image: "/images/tales/aldar-kose.svg",
     coverEmoji: "🧥",
     description: "Тапқыр Алдар Көсенің сараң байды алдап, жылы тон киіп алғаны туралы күлкілі ертегі.",
     content:
@@ -47,6 +50,7 @@ const STORIES: SeedStory[] = [
   },
   {
     title: "Қаңбақ шал",
+    image: "/images/tales/kanbak-shal.svg",
     coverEmoji: "🌾",
     description: "Желмен ұшып жүретін жеп-жеңіл шалдың алып дәулерді ақылымен жеңгені туралы.",
     content:
@@ -59,6 +63,7 @@ const STORIES: SeedStory[] = [
   },
   {
     title: "Түлкі мен Бөдене",
+    image: "/images/tales/tulki-bodene.svg",
     coverEmoji: "🦊",
     description: "Айлакер түлкіні ақылды бөдененің өзі алдап кеткені туралы ертегі.",
     content:
@@ -71,6 +76,7 @@ const STORIES: SeedStory[] = [
   },
   {
     title: "Мақта қыз бен мысық",
+    image: "/images/tales/makta-kyz.svg",
     coverEmoji: "🐱",
     description: "Тентек мысықтың өз қателігін түзеу үшін бүкіл ауылды аралағаны туралы.",
     content:
@@ -83,6 +89,7 @@ const STORIES: SeedStory[] = [
   },
   {
     title: "Аяз би",
+    image: "/images/tales/ayaz-bi.svg",
     coverEmoji: "👑",
     description: "Хан сарайында би болып та, өзінің кім болғанын ұмытпаған қарапайым жігіт Аяз туралы.",
     content:
@@ -95,6 +102,7 @@ const STORIES: SeedStory[] = [
   },
   {
     title: "Қожанасыр мен қазан",
+    image: "/images/tales/kozhanasyr.svg",
     coverEmoji: "🍲",
     description: "Көршісінің қазанын қарызға алған тапқыр Қожанасырдың әзіл ертегісі.",
     content:
@@ -107,6 +115,7 @@ const STORIES: SeedStory[] = [
   },
   {
     title: "Жиренше шешен",
+    image: "/images/tales/zhirenshe.svg",
     coverEmoji: "🗣️",
     description: "Әз Жәнібек ханның қиын жұмбақтарын шешкен тапқыр Жиренше туралы.",
     content:
@@ -118,6 +127,11 @@ const STORIES: SeedStory[] = [
     ],
   },
 ];
+
+// Cover pictures for the tales, by title (files live in the frontend's public folder).
+export const TALE_IMAGES: Record<string, string> = Object.fromEntries(
+  STORIES.map((s) => [s.title, s.image]),
+);
 
 export function buildSeedStories() {
   const now = Date.now();
@@ -133,7 +147,7 @@ export function buildSeedStories() {
     audioFile: null,
     quizEnabled: true,
     quizQuestions: s.quizQuestions,
-    images: [] as string[],
+    images: [s.image],
     voiceRecordings: [] as string[],
     isFavorite: false,
     readCount: 0,
